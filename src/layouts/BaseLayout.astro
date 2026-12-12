@@ -1,0 +1,665 @@
+---
+import '../index.css';
+import { ClientRouter } from 'astro:transitions';
+import { contentRepository } from '../cms/contentRepository';
+import {
+  ENABLE_EDITORIAL_HUB_DEV_NAV_PREVIEW,
+  HeaderActiveSection,
+  SHOP_EXTERNAL_URL,
+  resolveEditorialHubHeaderLinks,
+} from '../config/navigationConfig';
+import EditorialFooter from '../components/EditorialFooter.astro';
+import { CartBagButton, CartDrawer } from '../components/StoreBCart';
+import { resolveCartDisplayConfig } from '../commerce/localCartConfig';
+import { isExplicitSeoNoindex } from '../cms/studio/editorialMetadataAutomation';
+import { resolveSanityEnvironmentConfig } from '../cms/studio/sanityCore';
+import { getNonproductionPublicDataset, isAmazonCatalogEnabled } from '../cms/publicBuildTarget';
+import type { SEOConfig } from '../types/content';
+import {
+  HeaderSearchButtonIsland,
+  HeaderSavedButtonIsland,
+  MobileNavigationIsland,
+} from '../components/islands/HeaderIslands';
+import { GlobalOverlaysIsland } from '../components/islands/GlobalOverlaysIsland';
+
+import {
+  DEFAULT_OG_IMAGE_URL,
+  resolveCanonicalUrl,
+  serializeJsonLdForHtml,
+  type ResolvedPageSeoMetadata,
+} from '../utils/seoAndValidation';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  ogType?: 'website' | 'article' | 'product';
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  noindex?: boolean;
+  robots?: 'index, follow' | 'noindex, follow';
+  seo?: Partial<SEOConfig> & Pick<Partial<ResolvedPageSeoMetadata>, 'robots'>;
+  jsonLd?: Record<string, unknown>;
+  activeSection?: HeaderActiveSection;
+  pageBgClass?: string;
+  preloadFinderCatalog?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  ogType = 'website',
+  ogTitle,
+  ogDescription,
+  ogImage = DEFAULT_OG_IMAGE_URL,
+  noindex = false,
+  robots,
+  seo,
+  jsonLd,
+  activeSection = 'home',
+  pageBgClass = 'bg-[#FAF9F6]',
+  preloadFinderCatalog = false,
+} = Astro.props;
+
+await contentRepository.ensureSyncedFromSanity();
+const siteSettings = contentRepository.getSiteSettings();
+const resolvedSiteOrigin = siteSettings.siteOrigin || undefined;
+
+const effectiveTitle = seo?.seoTitle ?? title;
+const effectiveDescription = seo?.metaDescription ?? description;
+const { canonicalUrl } = resolveCanonicalUrl(
+  seo?.canonicalPath ?? canonicalPath,
+  canonicalPath,
+  resolvedSiteOrigin
+);
+const effectiveOgType = seo?.ogType ?? ogType;
+const effectiveOgTitle = seo?.ogTitle ?? ogTitle ?? effectiveTitle;
+const effectiveOgDescription =
+  seo?.ogDescription ?? ogDescription ?? effectiveDescription;
+const defaultFallbackOg = siteSettings.defaultOgImageUrl || DEFAULT_OG_IMAGE_URL;
+const effectiveOgImage =
+  seo?.ogImage ??
+  (ogImage && ogImage !== DEFAULT_OG_IMAGE_URL ? ogImage : defaultFallbackOg);
+const nonProductionSanityDataset = getNonproductionPublicDataset();
+const sanityRuntimeEnv = resolveSanityEnvironmentConfig();
+const isDraftPreviewMode = sanityRuntimeEnv.perspective === 'previewDrafts';
+const isStagingBuild = Boolean(nonProductionSanityDataset);
+const cartDisplay = resolveCartDisplayConfig(process.env, import.meta.env.DEV);
+const cartStore = cartDisplay?.store;
+const cartConfigured = cartDisplay?.configured ?? false;
+const cartMissingEnvKeys = cartDisplay?.missingEnvKeys ?? [];
+const effectiveRobots = import.meta.env.DEV || isStagingBuild || isDraftPreviewMode
+  ? 'noindex, nofollow'
+  : noindex || isExplicitSeoNoindex(seo)
+    ? 'noindex, follow'
+    : seo?.robots ?? robots ?? 'index, follow';
+
+const branding = siteSettings.branding;
+const customLogoUrl = branding?.logoUrl;
+const brandNameText = siteSettings.siteName || 'Science of Gifts';
+const customLogoAlt = branding?.logoAlt || brandNameText;
+const shopHeaderHref =
+  siteSettings.shopExternalUrl ||
+  SHOP_EXTERNAL_URL ||
+  'https://shop.scienceofgifts.com/';
+const logoDesktopHeightPx = Math.min(
+  56,
+  Math.max(18, Math.round(branding?.logoDesktopHeight ?? 32))
+);
+const logoMobileHeightPx = Math.min(
+  44,
+  Math.max(16, Math.round(branding?.logoMobileHeight ?? 26))
+);
+const logoCompactHeightPx = Math.min(logoDesktopHeightPx, 36);
+const headerBrandingStyle = customLogoUrl
+  ? `--sog-logo-desktop-h:${logoDesktopHeightPx}px;--sog-logo-mobile-h:${logoMobileHeightPx}px;--sog-logo-compact-h:${logoCompactHeightPx}px;`
+  : undefined;
+
+const readyHubSlugs = contentRepository
+  .getPublishedReadyEditorialHubs()
+  .map((item) => item.slug);
+const editorialHubHeaderLinks = resolveEditorialHubHeaderLinks({
+  isDevPreview: ENABLE_EDITORIAL_HUB_DEV_NAV_PREVIEW,
+  readyHubSlugs,
+});
+---
+
+<!doctype html>
+<html
+  lang="en"
+  data-sog-cart-store={cartStore}
+  data-sog-cart-configured={cartStore ? (cartConfigured ? 'true' : 'false') : undefined}
+  data-sog-cart-missing={cartStore && cartMissingEnvKeys.length ? cartMissingEnvKeys.join(',') : undefined}
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" />
+    <ClientRouter fallback="none" />
+    {
+      isAmazonCatalogEnabled() && (
+        <meta name="sog-amazon-catalog" content="enabled" />
+      )
+    }
+    {
+      isStagingBuild && (
+        <>
+          <meta
+            name="sog-sanity-dataset"
+            content={nonProductionSanityDataset || 'staging'}
+          />
+          <meta name="sog-build-target" content="nonproduction-staging" />
+          <meta name="googlebot" content="noindex, nofollow" />
+        </>
+      )
+    }
+    <title>{effectiveTitle}</title>
+    <meta name="description" content={effectiveDescription} />
+    <meta name="robots" content={effectiveRobots} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- OpenGraph Metadata -->
+    <meta property="og:site_name" content={brandNameText} />
+    <meta property="og:title" content={effectiveOgTitle} />
+    <meta property="og:description" content={effectiveOgDescription} />
+    <meta property="og:type" content={effectiveOgType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={effectiveOgImage} />
+
+    <!-- Twitter Card Metadata -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={effectiveOgTitle} />
+    <meta name="twitter:description" content={effectiveOgDescription} />
+    <meta name="twitter:image" content={effectiveOgImage} />
+
+    <!-- Editorial Google Fonts (Fraunces + Plus Jakarta Sans, 2 families) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    {preloadFinderCatalog && (
+      <link rel="preload" as="fetch" crossorigin="anonymous" href="/discovery/finder-catalog.json" />
+    )}
+
+    {
+      jsonLd && (
+        <script
+          type="application/ld+json"
+          set:html={serializeJsonLdForHtml(jsonLd)}
+        />
+      )
+    }
+    <script is:inline>
+      (() => {
+        const applySogAvatarFallback = (img) => {
+          if (!(img instanceof HTMLImageElement)) return;
+          if (img.getAttribute('data-sog-author-avatar') !== 'true') return;
+          if (img.closest('astro-island')) return;
+          if (img.dataset.sogError === 'true') return;
+          img.dataset.sogError = 'true';
+          const parent = img.parentElement;
+          if (!parent || parent.querySelector('[data-sog-avatar-fallback="true"]')) return;
+          img.style.display = 'none';
+          const badge = document.createElement('span');
+          badge.setAttribute('data-sog-avatar-fallback', 'true');
+          badge.setAttribute('aria-hidden', 'true');
+          const sizeClass = img.getAttribute('data-avatar-size-class') || 'h-11 w-11 text-sm';
+          badge.className = `flex shrink-0 items-center justify-center rounded-full border border-[#DFDBD3] bg-[#F3ECE1] font-serif font-semibold text-[#1B3D5F] ${sizeClass}`;
+          badge.textContent = img.getAttribute('data-author-initials') || 'SG';
+          img.insertAdjacentElement('afterend', badge);
+        };
+
+        const applySogImgFallback = (img) => {
+          if (!(img instanceof HTMLImageElement)) return;
+          if (img.getAttribute('data-sog-author-avatar') === 'true') {
+            applySogAvatarFallback(img);
+            return;
+          }
+          if (img.getAttribute('data-sog-photo') !== 'true') return;
+          if (img.closest('astro-island')) return;
+          if (img.dataset.sogError === 'true') return;
+          img.dataset.sogError = 'true';
+          img.style.opacity = '0';
+          const parent = img.parentElement;
+          if (!parent || parent.querySelector('[data-sog-ssr-fallback="true"]')) {
+            return;
+          }
+          img.style.display = 'none';
+          const isCompact = img.getAttribute('data-compact-thumb') === 'true';
+          const bg = img.getAttribute('data-fallback-color') || '#F3ECE1';
+          const placeholder = document.createElement('div');
+          placeholder.setAttribute('data-sog-ssr-fallback', 'true');
+          placeholder.setAttribute('role', 'img');
+          placeholder.setAttribute(
+            'aria-label',
+            img.getAttribute('alt') || 'Gift editorial photograph'
+          );
+          placeholder.style.backgroundColor = bg;
+          placeholder.style.backgroundImage =
+            'radial-gradient(circle at 50% 38%, rgba(250, 249, 246, 0.76) 0%, rgba(243, 236, 225, 0.62) 65%, rgba(227, 225, 219, 0.48) 100%)';
+          placeholder.className =
+            'relative flex items-center justify-center overflow-hidden text-[#1B3D5F] w-full h-full ' +
+            (isCompact ? 'p-2' : 'p-6');
+          placeholder.innerHTML = isCompact
+            ? '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true" class="w-6 h-6 text-[#1B3D5F]/65"><rect x="7" y="14" width="22" height="15" rx="2.5" fill="#FAF9F6" fill-opacity="0.85" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 11.5C5.5 10.67 6.17 10 7 10H29C29.83 10 30.5 10.67 30.5 11.5V14H5.5V11.5Z" fill="#E5F3EC" stroke="currentColor" stroke-width="1.5"/><path d="M18 10V29" stroke="currentColor" stroke-width="1.5"/></svg>'
+            : '<div aria-hidden="true" class="pointer-events-none absolute inset-3 rounded-xl border border-[#1B3D5F]/12"></div><svg viewBox="0 0 180 180" fill="none" aria-hidden="true" class="w-[54%] max-w-[138px] h-auto text-[#1B3D5F]/75"><ellipse cx="90" cy="140" rx="54" ry="8" fill="#1B3D5F" fill-opacity="0.06"/><path d="M46 136V76C46 51.7 65.7 32 90 32C114.3 32 134 51.7 134 76V136" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.25"/><path d="M116 135C117 109 124 85 133 65" stroke="#28537D" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/><path d="M120 105C111 101 107 94 111 89C117 91 121 97 120 105Z" fill="#E5F3EC" stroke="#28537D" stroke-opacity="0.5" stroke-width="1.2"/><path d="M126 86C134 83 139 76 136 71C129 73 125 79 126 86Z" fill="#E5F3EC" stroke="#28537D" stroke-opacity="0.5" stroke-width="1.2"/><path d="M66 76H96L100 84V133C100 135.76 97.76 138 95 138H67C64.24 138 62 135.76 62 133V84L66 76Z" fill="#FAF9F6" fill-opacity="0.92" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="64" y="68" width="34" height="8" rx="2" fill="#FFF8E7" stroke="currentColor" stroke-width="1.6"/><rect x="70" y="95" width="22" height="24" rx="2" fill="#F3ECE1" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2"/><path d="M75 104H87M75 110H84" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.3" stroke-linecap="round"/><path d="M93 120H129C129 130.5 121 138 111 138C101 138 93 130.5 93 120Z" fill="#FAF9F6" fill-opacity="0.95" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+          parent.appendChild(placeholder);
+        };
+
+        const sweepBrokenImages = () => {
+          document
+            .querySelectorAll('img[data-sog-photo="true"], img[data-sog-author-avatar="true"]')
+            .forEach((img) => {
+              if (
+                img instanceof HTMLImageElement &&
+                img.complete &&
+                img.naturalWidth === 0
+              ) {
+                applySogImgFallback(img);
+              }
+            });
+        };
+
+        if (!window.__sogImgFallbackInit) {
+          window.__sogImgFallbackInit = true;
+          document.addEventListener(
+            'error',
+            (event) => {
+              applySogImgFallback(event.target);
+            },
+            true
+          );
+          document.addEventListener('DOMContentLoaded', sweepBrokenImages);
+          document.addEventListener('astro:page-load', sweepBrokenImages);
+        }
+      })();
+    </script>
+  </head>
+  <body
+    class={`${pageBgClass} text-[#24282B] antialiased selection:bg-[#E5F3EC] selection:text-[#1B3D5F] min-h-screen flex flex-col`}
+  >
+    {
+      isDraftPreviewMode && (
+        <div
+          role="status"
+          data-sog-draft-preview-banner="true"
+          class="bg-[#1B3D5F] text-[#FAF9F6] text-xs font-medium px-4 py-2 text-center border-b border-[#14304B]"
+        >
+          <span>
+            Sanity Draft Preview Mode ({sanityRuntimeEnv.dataset} dataset, unpublished drafts included). Not live on www.scienceofgifts.com until published and built.
+          </span>
+        </div>
+      )
+    }
+    <!-- =====================================================================
+         COLLAPSIBLE STICKY EDITORIAL & DISCOVERY HEADER
+         - Desktop Top of Page: Two-Row Header (Row 1: Wordmark, Search Field, Saved Gifts, Find a Gift; Row 2: Category Links)
+         - Desktop Scrolled (>100px): Compact Single-Row Sticky Header (Wordmark, Category Links, Search Icon, Saved Gifts Icon, Find a Gift)
+         - Mobile/Tablet (<1024px): Clean Single-Row Sticky Header (Wordmark on left, Search Icon + Menu Button on right)
+        ===================================================================== -->
+    <header
+      id="site-header"
+      data-scrolled="false"
+      transition:name="site-header"
+      transition:animate="none"
+      style={headerBrandingStyle}
+      class="sticky top-0 z-30 h-[60px] lg:h-[113px] pointer-events-none"
+    >
+      <!-- STATE 1: TWO-ROW DESKTOP HEADER (Top of Page) + CLEAN SINGLE-ROW MOBILE HEADER -->
+      <div
+        data-header-bar="expanded"
+        class="site-header-expanded bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#E3E1DB]"
+      >
+        <!-- ROW 1: Brand Wordmark / Logo, Prominent Search Field (Desktop), and Right Actions -->
+        <div class="relative max-w-[1360px] mx-auto flex lg:grid lg:grid-cols-[1fr_minmax(340px,560px)_1fr] items-center justify-between gap-2 lg:gap-8 px-3 min-[380px]:px-4 sm:px-8 lg:px-10 h-[60px] lg:h-[68px]">
+          <!-- Left: Brand Logo (if published in Sanity Branding) or Complete Serif Wordmark Fallback -->
+          <div class="flex items-center justify-start min-w-0 flex-1 lg:flex-none">
+            <a
+              href="/"
+              class={
+                customLogoUrl
+                  ? 'inline-flex items-center max-w-full min-w-0 hover:opacity-85 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3D5F]'
+                  : 'text-[1.0625rem] sm:text-[1.45rem] lg:text-[1.65rem] font-serif font-semibold tracking-[-0.024em] leading-none text-[#24282B] hover:opacity-80 transition-opacity duration-150 whitespace-nowrap truncate focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3D5F]'
+              }
+            >
+              {
+                customLogoUrl ? (
+                  <img
+                    src={customLogoUrl}
+                    alt={customLogoAlt}
+                    width={branding.logoDimensions?.width}
+                    height={branding.logoDimensions?.height}
+                    data-site-logo="expanded"
+                    class="site-brand-logo"
+                    loading="eager"
+                    decoding="async"
+                  />
+                ) : (
+                  brandNameText
+                )
+              }
+            </a>
+          </div>
+
+          <!-- Middle (Desktop): Prominent, Generously Sized Search Field -->
+          <div class="hidden lg:flex items-center justify-center w-full">
+            <HeaderSearchButtonIsland client:load variant="bar" />
+          </div>
+
+          <!-- Right: Saved Gifts & Find a Gift (Desktop Only) + Search & Menu (Mobile Only) -->
+          <div class="flex items-center justify-end gap-1 min-[380px]:gap-1.5 lg:gap-5 shrink-0">
+            <div class="hidden lg:flex items-center">
+              <HeaderSavedButtonIsland client:idle variant="desktop" />
+            </div>
+        {cartStore && <CartBagButton client:load />}
+
+            <a
+              href="/gift-finder/"
+              aria-current={activeSection === 'finder' ? 'page' : undefined}
+              class={`hidden lg:inline-flex items-center gap-2 theme-btn-primary theme-button-text px-4 h-[38px] text-[0.75rem] font-semibold tracking-[0.01em] text-[#FFFFFF] bg-[#1B3D5F] rounded-[6px] hover:bg-[#28537D] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                activeSection === 'finder' ? 'ring-1 ring-[#28537D] ring-offset-2' : ''
+              }`}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="h-[15px] w-[15px] shrink-0"
+              >
+                <rect x="3" y="8" width="18" height="4" rx="1" />
+                <path d="M12 8v13" />
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+              </svg>
+              <span>Gift Finder</span>
+            </a>
+
+            <MobileNavigationIsland client:load activeSection={activeSection} />
+          </div>
+        </div>
+
+        <!-- ROW 2 (Desktop): Clean Sans-Serif Category Navigation Bar -->
+        <div class="hidden lg:block border-t border-[#E3E1DB]/80">
+          <nav
+            aria-label="Primary Navigation"
+            class="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-10 py-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 xl:gap-x-6"
+          >
+            <a
+              href="/gift-guides/"
+              aria-current={activeSection === 'guides' ? 'page' : undefined}
+              class={`theme-nav-link inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                activeSection === 'guides' ? 'theme-nav-link-active' : ''
+              }`}
+            >
+              Gift Guides
+            </a>
+
+            {
+              editorialHubHeaderLinks.map((hubLink) => {
+                const isCurrent = activeSection === hubLink.activeSection;
+                return (
+                  <a
+                    href={hubLink.href}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    class={`theme-nav-link inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                      isCurrent ? 'theme-nav-link-active' : ''
+                    }`}
+                  >
+                    {hubLink.label}
+                  </a>
+                );
+              })
+            }
+
+            <a
+              href="/articles/"
+              aria-current={activeSection === 'articles' ? 'page' : undefined}
+              class={`theme-nav-link inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                activeSection === 'articles' ? 'theme-nav-link-active' : ''
+              }`}
+            >
+              Stories
+            </a>
+
+            <a
+              href={shopHeaderHref}
+              class="theme-nav-link inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F]"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="h-[14px] w-[14px] shrink-0 text-[#24282B] opacity-80 -translate-y-[0.5px]"
+              >
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <span>Shop</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+
+      <!-- STATE 2: COMPACT SINGLE-ROW STICKY DESKTOP HEADER (Scrolled >100px) -->
+      <div
+        data-header-bar="compact"
+        class="site-header-compact hidden lg:block absolute top-0 left-0 right-0 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#E3E1DB] shadow-[0_4px_20px_-12px_rgba(17,17,17,0.08)]"
+      >
+        <div class="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-10 h-[62px] grid grid-cols-[1fr_auto_1fr] items-center gap-6">
+          <!-- Left: Science of Gifts Logo or Wordmark -->
+          <div class="flex items-center justify-start min-w-0">
+            <a
+              href="/"
+              class={
+                customLogoUrl
+                  ? 'inline-flex items-center max-w-full min-w-0 hover:opacity-85 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3D5F]'
+                  : 'text-[1.45rem] font-serif font-semibold tracking-[-0.024em] leading-none text-[#24282B] hover:opacity-80 transition-opacity duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3D5F]'
+              }
+            >
+              {
+                customLogoUrl ? (
+                  <img
+                    src={customLogoUrl}
+                    alt={customLogoAlt}
+                    width={branding.logoDimensions?.width}
+                    height={branding.logoDimensions?.height}
+                    data-site-logo="compact"
+                    class="site-brand-logo-compact"
+                    loading="eager"
+                    decoding="async"
+                  />
+                ) : (
+                  brandNameText
+                )
+              }
+            </a>
+          </div>
+
+          <!-- Center: Main Navigation Links -->
+          <nav
+            aria-label="Sticky Primary Navigation"
+            class="flex items-center justify-center gap-3 xl:gap-5 min-w-0"
+          >
+            <a
+              href="/gift-guides/"
+              aria-current={activeSection === 'guides' ? 'page' : undefined}
+              class={`theme-nav-link inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                activeSection === 'guides' ? 'theme-nav-link-active' : ''
+              }`}
+            >
+              Gift Guides
+            </a>
+
+            {
+              editorialHubHeaderLinks.map((hubLink) => {
+                const isCurrent = activeSection === hubLink.activeSection;
+                return (
+                  <a
+                    href={hubLink.href}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    class={`theme-nav-link inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                      isCurrent ? 'theme-nav-link-active' : ''
+                    }`}
+                  >
+                    {hubLink.label}
+                  </a>
+                );
+              })
+            }
+
+            <a
+              href="/articles/"
+              aria-current={activeSection === 'articles' ? 'page' : undefined}
+              class={`theme-nav-link inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                activeSection === 'articles' ? 'theme-nav-link-active' : ''
+              }`}
+            >
+              Stories
+            </a>
+
+            <a
+              href={shopHeaderHref}
+              class="theme-nav-link inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F]"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="h-[14px] w-[14px] shrink-0 text-[#24282B] opacity-80 -translate-y-[0.5px]"
+              >
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <span>Shop</span>
+            </a>
+          </nav>
+
+          <!-- Right: Search Icon, Saved Gifts Icon, and Black Find a Gift Button -->
+          <div class="flex items-center justify-end gap-2.5 shrink-0">
+            <HeaderSearchButtonIsland client:load variant="icon" />
+            <HeaderSavedButtonIsland client:idle variant="compact-icon" />
+          {cartStore && <CartBagButton client:load />}
+
+            <a
+              href="/gift-finder/"
+              aria-current={activeSection === 'finder' ? 'page' : undefined}
+              class={`inline-flex items-center gap-2 theme-btn-primary theme-button-text px-4 h-[36px] text-[0.75rem] font-semibold tracking-[0.01em] text-[#FFFFFF] bg-[#1B3D5F] rounded-[6px] hover:bg-[#28537D] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3D5F] ${
+                activeSection === 'finder' ? 'ring-1 ring-[#28537D] ring-offset-2' : ''
+              }`}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                class="h-[14px] w-[14px] shrink-0"
+              >
+                <rect x="3" y="8" width="18" height="4" rx="1" />
+                <path d="M12 8v13" />
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+              </svg>
+              <span>Gift Finder</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <script is:inline>
+      (() => {
+        let isScrolled = false;
+        let rafPending = false;
+
+        const updateHeaderScrollState = () => {
+          rafPending = false;
+          const header = document.getElementById('site-header');
+          if (!header) return;
+          const y = window.scrollY || window.pageYOffset || 0;
+          if (y > 100) {
+            isScrolled = true;
+            header.setAttribute('data-scrolled', 'true');
+          } else if (y < 60) {
+            isScrolled = false;
+            header.setAttribute('data-scrolled', 'false');
+          }
+        };
+
+        const syncHeaderOnLoad = () => {
+          const header = document.getElementById('site-header');
+          if (!header) return;
+          isScrolled = (window.scrollY || window.pageYOffset || 0) > 100;
+          header.setAttribute('data-scrolled', isScrolled ? 'true' : 'false');
+          window.requestAnimationFrame(() => header.setAttribute('data-ready', 'true'));
+        };
+
+        syncHeaderOnLoad();
+        if (!window.__sogHeaderScrollInit) {
+          window.__sogHeaderScrollInit = true;
+          document.addEventListener('astro:page-load', syncHeaderOnLoad);
+          window.addEventListener(
+            'scroll',
+            () => {
+              if (!rafPending) {
+                rafPending = true;
+                window.requestAnimationFrame(updateHeaderScrollState);
+              }
+            },
+            { passive: true }
+          );
+        }
+      })();
+    </script>
+
+    <!-- Main Page Content Slot -->
+    <main class="flex-1" transition:name="page-content">
+      <slot />
+    </main>
+
+    <!-- Shared Multi-Column Editorial Publication Footer -->
+    <EditorialFooter />
+
+    <!-- Shared Overlays Island (Product Quick-View Modal, Saved List Drawer, Technical Spec Modal) -->
+    <div transition:persist="global-overlays">
+      <GlobalOverlaysIsland client:load />
+    </div>
+    {cartStore && (
+      <div transition:persist="storeb-cart-drawer">
+        <CartDrawer client:load preview={Boolean(cartDisplay?.preview)} />
+      </div>
+    )}
+  </body>
+</html>

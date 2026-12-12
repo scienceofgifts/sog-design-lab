@@ -1,0 +1,722 @@
+@import "./styles/site-theme.css";
+@import "tailwindcss";
+
+/* ============================================================================
+ * TAILWIND CSS v4 THEME BRIDGE
+ * Connects Tailwind's built-in font and color utilities to the centralized
+ * tokens defined in `src/styles/site-theme.css`.
+ * ============================================================================ */
+@theme inline {
+  --font-serif: var(--theme-font-display);
+  --font-sans: var(--theme-font-body);
+  --font-mono: var(--theme-font-mono);
+
+  --color-page-canvas: var(--theme-color-page-bg);
+  --color-surface-paper: var(--theme-color-surface);
+  --color-surface-subtle: var(--theme-color-surface-subtle);
+  --color-ink-primary: var(--theme-color-text-primary);
+  --color-ink-secondary: var(--theme-color-text-secondary);
+  --color-brand-primary: var(--theme-color-brand-primary);
+  --color-link-accent: var(--theme-color-link);
+  --color-border-hairline: var(--theme-color-border);
+  --color-highlight-mint: var(--theme-color-accent-mint-bg);
+}
+
+@layer base {
+  body {
+    font-family: var(--theme-font-body);
+    font-size: var(--theme-size-body);
+    line-height: var(--theme-leading-body);
+    color: var(--theme-color-body);
+    background-color: var(--theme-color-page-bg);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-serif {
+    font-family: var(--theme-font-display);
+    color: var(--theme-color-heading);
+    letter-spacing: var(--theme-tracking-heading);
+  }
+
+  .font-sans {
+    font-family: var(--theme-font-body);
+  }
+
+  .font-mono {
+    font-family: var(--theme-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ============================================================================
+ * CENTRALIZED TYPOGRAPHY ROLE CLASSES
+ * Each class maps directly to a distinct typography role in `site-theme.css`.
+ * Used across Gift Guides, Product Profiles, Stories, Navigation, and Finder.
+ * ============================================================================ */
+
+/* 1. Display Headings (Flagship Guide & Home Cover H1) */
+.theme-display-heading {
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-size-display-heading);
+  font-weight: var(--theme-weight-heading);
+  line-height: var(--theme-leading-display);
+  letter-spacing: var(--theme-tracking-heading);
+  color: var(--theme-color-heading);
+}
+
+/* 2. Page Titles (Product Profile H1, Story H1, Gift Finder H1) */
+.theme-page-title {
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-size-page-title);
+  font-weight: var(--theme-weight-heading);
+  line-height: var(--theme-leading-display);
+  letter-spacing: var(--theme-tracking-heading);
+  color: var(--theme-color-heading);
+}
+
+/* 3. Major Section Headings (Chapter H2s & Primary Section H2s) */
+.theme-section-heading {
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-size-section-heading);
+  font-weight: var(--theme-weight-heading);
+  line-height: var(--theme-leading-heading);
+  letter-spacing: var(--theme-tracking-heading);
+  color: var(--theme-color-heading);
+}
+
+/* 4. Subsection Headings (H3s, Curator Notes, Buying Principles, FAQ Questions) */
+.theme-subsection-heading {
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-size-subsection-heading);
+  font-weight: var(--theme-weight-subheading);
+  line-height: var(--theme-leading-subheading);
+  letter-spacing: var(--theme-tracking-heading);
+  color: var(--theme-color-subheading);
+}
+
+/* 5. Information Headings (Callout Boxes, "Who This Guide Is Written For",
+      "Three Questions Before You Buy", Consideration & Occasion Headings) */
+.theme-info-heading {
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-size-info-heading);
+  font-weight: var(--theme-weight-info-heading);
+  line-height: var(--theme-leading-subheading);
+  letter-spacing: var(--theme-tracking-heading);
+  color: var(--theme-color-info-heading);
+}
+
+/* 6. Minor Information Labels (Definition list labels like "Best suited for") */
+.theme-info-label {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-info-label);
+  font-weight: var(--theme-weight-info-heading);
+  line-height: var(--theme-leading-compact);
+  color: var(--theme-color-brand-primary);
+}
+
+/* 7. Product Titles (Standard Cards & Featured Editor's Pick / Lead Spreads) */
+.theme-product-title {
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-size-product-title);
+  font-weight: var(--theme-weight-product-title);
+  line-height: var(--theme-leading-subheading);
+  letter-spacing: var(--theme-tracking-heading);
+  color: var(--theme-color-product-title);
+}
+
+.theme-product-title-featured {
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-size-product-title-featured);
+  font-weight: var(--theme-weight-product-title);
+  line-height: var(--theme-leading-heading);
+  letter-spacing: var(--theme-tracking-heading);
+  color: var(--theme-color-product-title);
+}
+
+.theme-display-heading a:hover,
+.theme-page-title a:hover,
+.theme-section-heading a:hover,
+.theme-subsection-heading a:hover,
+.theme-product-title a:hover,
+.theme-product-title-featured a:hover {
+  color: var(--theme-color-link);
+}
+
+/* 8. Introductory Descriptions (Standfirsts, Subtitles, Chapter Summaries) */
+.theme-intro-text {
+  font-family: var(--theme-font-body);
+  font-size: var(--theme-size-intro);
+  font-weight: var(--theme-weight-body);
+  line-height: var(--theme-leading-intro);
+  color: var(--theme-color-intro);
+}
+
+/* 9. Body Paragraphs (Primary Editorial Prose & Reviews) */
+.theme-body-text {
+  font-family: var(--theme-font-body);
+  font-size: var(--theme-size-body);
+  font-weight: var(--theme-weight-body);
+  line-height: var(--theme-leading-body);
+  letter-spacing: var(--theme-tracking-body);
+  color: var(--theme-color-body);
+}
+
+.theme-body-sm {
+  font-family: var(--theme-font-body);
+  font-size: var(--theme-size-body-sm);
+  font-weight: var(--theme-weight-body);
+  line-height: var(--theme-leading-body);
+  letter-spacing: var(--theme-tracking-body);
+  color: var(--theme-color-body);
+}
+
+/* 10. Captions & Disclosures */
+.theme-caption {
+  font-family: var(--theme-font-body);
+  font-size: var(--theme-size-caption);
+  line-height: var(--theme-leading-compact);
+  color: var(--theme-color-caption);
+}
+
+/* 11. Metadata & Section Kickers */
+.theme-metadata {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-metadata);
+  line-height: var(--theme-leading-compact);
+  color: var(--theme-color-text-secondary);
+}
+
+.theme-kicker {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-metadata);
+  font-weight: var(--theme-weight-metadata);
+  line-height: var(--theme-leading-compact);
+  color: var(--theme-color-link);
+}
+
+/* 12. Navigation Text (Two-Row Editorial & Discovery Header) */
+.theme-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4375rem 0.75rem;
+  border-radius: 0.5rem;
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-nav);
+  font-weight: var(--theme-weight-nav);
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--theme-color-nav) 84%, transparent);
+  text-decoration: none;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.theme-nav-link:hover {
+  color: #1B3D5F;
+  background-color: rgba(27, 61, 95, 0.06);
+}
+
+.theme-nav-link-active {
+  color: #1B3D5F;
+  background-color: var(--theme-color-accent-blue-bg);
+  font-weight: 600;
+}
+
+.theme-nav-link-active:hover {
+  color: #1B3D5F;
+  background-color: var(--theme-color-accent-blue-bg);
+}
+
+.theme-nav-utility {
+  font-family: var(--theme-font-ui);
+  font-size: 0.84375rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--theme-color-nav) 88%, transparent);
+  transition: color 150ms ease;
+}
+
+.theme-nav-utility:hover {
+  color: var(--theme-color-nav-active);
+}
+
+.site-header-expanded {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.site-header-compact {
+  opacity: 0;
+  transform: translateY(-6px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#site-header[data-ready='true'] .site-header-expanded,
+#site-header[data-ready='true'] .site-header-compact {
+  transition:
+    opacity 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #site-header[data-ready='true'] .site-header-expanded,
+  #site-header[data-ready='true'] .site-header-compact {
+    transition: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  #site-header[data-scrolled='true'] .site-header-expanded {
+    opacity: 0;
+    transform: translateY(-6px);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  #site-header[data-scrolled='true'] .site-header-compact {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+.site-brand-logo {
+  display: block;
+  height: var(--sog-logo-mobile-h, 26px);
+  width: auto;
+  max-width: min(100%, 200px);
+  object-fit: contain;
+  object-position: left center;
+}
+
+@media (min-width: 1024px) {
+  .site-brand-logo {
+    height: var(--sog-logo-desktop-h, 32px);
+    max-width: min(100%, 280px);
+  }
+}
+
+.site-brand-logo-compact {
+  display: block;
+  height: var(--sog-logo-compact-h, 32px);
+  width: auto;
+  max-width: min(100%, 220px);
+  object-fit: contain;
+  object-position: left center;
+}
+
+/* 13. Buttons & Links */
+.theme-button-text {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-button);
+  font-weight: var(--theme-weight-button);
+}
+
+.theme-btn-primary {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-button);
+  font-weight: var(--theme-weight-button);
+  background-color: var(--theme-color-button-bg);
+  color: var(--theme-color-button-text);
+  border-radius: var(--theme-radius-sm);
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-btn-primary:hover {
+  background-color: var(--theme-color-button-bg-hover);
+}
+
+.theme-btn-primary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.theme-btn-secondary {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-button);
+  font-weight: var(--theme-weight-button);
+  background-color: var(--theme-color-surface);
+  color: var(--theme-color-text-primary);
+  border: 1px solid var(--theme-color-border);
+  border-radius: var(--theme-radius-sm);
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-btn-secondary:hover {
+  border-color: var(--theme-color-link);
+  color: var(--theme-color-link);
+}
+
+.theme-btn-secondary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.theme-link {
+  color: var(--theme-color-link);
+}
+
+.theme-link:hover {
+  color: var(--theme-color-link-hover);
+}
+
+/* 14. Sidebar Links */
+.theme-sidebar-link {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-sidebar-link);
+  color: var(--theme-color-sidebar-link);
+}
+
+.theme-sidebar-link:hover {
+  color: var(--theme-color-text-primary);
+}
+
+.theme-sidebar-link-active {
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-sidebar-link);
+  font-weight: var(--theme-weight-metadata);
+  color: var(--theme-color-sidebar-link-active);
+  border-left: 2px solid var(--theme-color-sidebar-link-active);
+}
+
+/* 15. Common Layout Widths */
+.theme-reading-measure {
+  max-width: var(--theme-width-reading-measure);
+}
+
+/* ============================================================================
+ * CENTRALIZED PALETTE TOKEN BRIDGE FOR EXISTING UTILITY CLASSES
+ * Connects component classes across Astro and React islands to `site-theme.css`
+ * so editing a principal color in `site-theme.css` updates every page.
+ * ============================================================================ */
+@layer utilities {
+  /* Backgrounds */
+  .bg-\[\#FAF9F6\],
+  .bg-\[\#FAF7F2\] {
+    background-color: var(--theme-color-page-bg);
+  }
+
+  .bg-\[\#FAF9F6\]\/95,
+  .bg-\[\#FAF7F2\]\/90 {
+    background-color: color-mix(in srgb, var(--theme-color-page-bg) 95%, transparent);
+  }
+
+  .bg-\[\#FFFFFF\] {
+    background-color: var(--theme-color-surface);
+  }
+
+  .bg-\[\#F6F4EF\],
+  .bg-\[\#F5F4F0\],
+  .bg-\[\#F3ECE1\] {
+    background-color: var(--theme-color-surface-subtle);
+  }
+
+  .bg-\[\#E5F3EC\],
+  .bg-\[\#E8F8F0\],
+  .bg-\[\#E5F5EE\] {
+    background-color: var(--theme-color-accent-mint-bg);
+  }
+
+  .bg-\[\#E5F3EC\]\/65,
+  .bg-\[\#E8F8F0\]\/65 {
+    background-color: color-mix(in srgb, var(--theme-color-accent-mint-bg) 65%, transparent);
+  }
+
+  .bg-\[\#FFF4D6\],
+  .bg-\[\#FFF8E7\] {
+    background-color: var(--theme-color-accent-butter-bg);
+  }
+
+  .bg-\[\#EBF3FE\] {
+    background-color: var(--theme-color-accent-blue-bg);
+  }
+
+  .bg-\[\#1B3D5F\] {
+    background-color: var(--theme-color-button-bg);
+  }
+
+  .bg-\[\#28537D\] {
+    background-color: var(--theme-color-link);
+  }
+
+  /* Text Colors */
+  .text-\[\#24282B\],
+  .text-\[\#222426\],
+  .text-\[\#292B2D\] {
+    color: var(--theme-color-text-primary);
+  }
+
+  .text-\[\#636A6F\],
+  .text-\[\#62666A\] {
+    color: var(--theme-color-text-secondary);
+  }
+
+  .text-\[\#1B3D5F\] {
+    color: var(--theme-color-brand-primary);
+  }
+
+  .text-\[\#28537D\] {
+    color: var(--theme-color-link);
+  }
+
+  .text-\[\#FFFFFF\] {
+    color: var(--theme-color-button-text);
+  }
+
+  /* Borders & Dividers */
+  .border-\[\#E3E1DB\],
+  .border-\[\#DFDBD3\] {
+    border-color: var(--theme-color-border);
+  }
+
+  .divide-\[\#E3E1DB\] > :not(:last-child),
+  .divide-\[\#DFDBD3\] > :not(:last-child) {
+    border-color: var(--theme-color-border);
+  }
+
+  .border-\[\#C6E4D6\] {
+    border-color: var(--theme-color-accent-mint-border);
+  }
+
+  .border-\[\#1B3D5F\] {
+    border-color: var(--theme-color-brand-primary);
+  }
+
+  /* Interactive Hover Variants */
+  .hover\:text-\[\#28537D\]:hover {
+    color: var(--theme-color-link);
+  }
+
+  .hover\:text-\[\#1B3D5F\]:hover {
+    color: var(--theme-color-brand-primary);
+  }
+
+  .hover\:text-\[\#24282B\]:hover {
+    color: var(--theme-color-text-primary);
+  }
+
+  .hover\:bg-\[\#28537D\]:hover {
+    background-color: var(--theme-color-button-bg-hover);
+  }
+
+  .hover\:bg-\[\#1B3D5F\]:hover {
+    background-color: var(--theme-color-button-bg);
+  }
+
+  .hover\:bg-\[\#FAF9F6\]:hover {
+    background-color: var(--theme-color-page-bg);
+  }
+
+  .hover\:border-\[\#28537D\]:hover {
+    border-color: var(--theme-color-link);
+  }
+
+  .group:hover .group-hover\:text-\[\#28537D\] {
+    color: var(--theme-color-link);
+  }
+
+  .group:hover .group-hover\:text-\[\#24282B\] {
+    color: var(--theme-color-text-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@keyframes sog-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sog-drawer-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes sog-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sog-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+#storeb-cart-dialog[open][data-state="open"] {
+  animation: sog-drawer-in 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#storeb-cart-dialog[open][data-state="open"]::backdrop,
+[data-sog-drawer-backdrop="open"] {
+  animation: sog-backdrop-in 300ms ease-out forwards;
+}
+
+[data-sog-drawer-panel="open"] {
+  animation: sog-drawer-in 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#storeb-cart-dialog[open][data-state="closing"] {
+  animation: sog-drawer-out 220ms ease-in forwards;
+}
+
+#storeb-cart-dialog[open][data-state="closing"]::backdrop,
+[data-sog-drawer-backdrop="closing"] {
+  animation: sog-backdrop-out 220ms ease-in forwards;
+}
+
+[data-sog-drawer-panel="closing"] {
+  animation: sog-drawer-out 220ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #storeb-cart-dialog[open][data-state="open"],
+  #storeb-cart-dialog[open][data-state="open"]::backdrop,
+  #storeb-cart-dialog[open][data-state="closing"],
+  #storeb-cart-dialog[open][data-state="closing"]::backdrop,
+  [data-sog-drawer-backdrop="open"],
+  [data-sog-drawer-backdrop="closing"],
+  [data-sog-drawer-panel="open"],
+  [data-sog-drawer-panel="closing"] {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+ * VIEW TRANSITIONS, MODALS & PROGRESSIVE INTERACTION MOTION
+ * ============================================================================ */
+
+@keyframes sog-vt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sog-vt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(site-header),
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(page-content) {
+  animation: sog-vt-fade-out 150ms ease-out both;
+}
+
+::view-transition-new(page-content) {
+  animation: sog-vt-fade-in 180ms ease-out both;
+}
+
+@keyframes sog-modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sog-modal-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+[data-sog-modal-backdrop="true"] {
+  animation: sog-modal-backdrop-in 180ms ease-out both;
+}
+
+[data-sog-modal-panel="true"] {
+  animation: sog-modal-panel-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    opacity: 0;
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      content-visibility 200ms allow-discrete,
+      opacity 180ms ease,
+      block-size 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  details[open]::details-content {
+    opacity: 1;
+    block-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content),
+  [data-sog-modal-backdrop="true"],
+  [data-sog-modal-panel="true"] {
+    animation: none;
+  }
+
+  .theme-btn-primary,
+  .theme-btn-secondary {
+    transition: none;
+  }
+
+  details::details-content {
+    transition: none;
+  }
+}
